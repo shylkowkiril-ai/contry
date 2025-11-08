@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zwiedzanie krajów — Twoje zdjęcia</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body { margin:0; height:100%; }
+    #map { width:100%; height:100%; }
+    #photoModal {
+      display:none; position:fixed; inset:0;
+      background:rgba(0,0,0,0.8);
+      align-items:center; justify-content:center;
+      flex-direction:column;
+      z-index:1000;
+      color:white;
+    }
+    #photoModal img {
+      max-width:90%; max-height:80%;
+      border-radius:12px; box-shadow:0 0 20px rgba(0,0,0,0.5);
+      margin-bottom:12px;
+    }
+    #photoModal button {
+      background:#fff; color:#000;
+      border:none; border-radius:8px;
+      padding:8px 16px; cursor:pointer;
+      font-size:14px;
+      margin:4px;
+    }
+    #photoModal button:hover {
+      background:#eee;
+    }
+    input[type=file] { display:none; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="photoModal" onclick="if(event.target.id==='photoModal')closeModal()">
+    <img id="photo" src="" alt="Zdjęcie kraju">
+    <div>
+      <button id="uploadBtn">Zmień zdjęcie</button>
+      <button onclick="closeModal()">Zamknij</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Inicjalizacja mapy
+    const map = L.map('map').setView([20, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // Kraj + współrzędne
+    const kraje = [
+      {nazwa: 'Czechy', lat: 50.0737, lon: 14.4185},
+      {nazwa: 'Hiszpania', lat: 40.4168, lon: -3.7038},
+      {nazwa: 'Szwecja', lat: 59.3293, lon: 18.0686},
+      {nazwa: 'Korea', lat: 37.5665, lon: 126.9780},
+      {nazwa: 'Ukraina', lat: 50.4501, lon: 30.5234},
+      {nazwa: 'Polska', lat: 52.2297, lon: 21.0122}
+    ];
+
+    // Wczytaj zdjęcia zapisane w localStorage (jeśli są)
+    const savedPhotos = JSON.parse(localStorage.getItem('photos') || '{}');
+
+    // Dodaj markery
+    kraje.forEach(kraj => {
+      const marker = L.marker([kraj.lat, kraj.lon]).addTo(map);
+      marker.bindPopup(`<b>${kraj.nazwa}</b><br>Kliknij, aby zobaczyć zdjęcie.`);
+      marker.on('click', () => openPhotoModal(kraj.nazwa));
+    });
+
+    // Pokazywanie zdjęcia
+    const modal = document.getElementById('photoModal');
+    const img = document.getElementById('photo');
+    const fileInput = document.getElementById('fileInput');
+    let currentCountry = null;
+
+    function openPhotoModal(nazwa) {
+      currentCountry = nazwa;
+      const photoData = savedPhotos[nazwa];
+      img.src = photoData || '';
+      img.alt = nazwa;
+      modal.style.display = 'flex';
+    }
+
+    function closeModal() {
+      modal.style.display = 'none';
+      img.src = '';
+      currentCountry = null;
+    }
+
+    // Obsługa przycisku zmiany zdjęcia
+    document.getElementById('uploadBtn').addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    // Wczytanie zdjęcia z komputera i zapisanie w localStorage
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const dataUrl = ev.target.result;
+        img.src = dataUrl;
+        savedPhotos[currentCountry] = dataUrl;
+        localStorage.setItem('photos', JSON.stringify(savedPhotos));
+      };
+      reader.readAsDataURL(file);
+    });
+  </script>
+</body>
+</html>
